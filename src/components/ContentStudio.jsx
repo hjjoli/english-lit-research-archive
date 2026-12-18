@@ -4,10 +4,12 @@ import {
   Pencil,
   Trash2,
   FileText,
-  Info,
+  ShieldCheck,
+  Lock,
   Save,
   X,
   Calendar,
+  Sparkles,
 } from 'lucide-react';
 
 const STATUS_STYLES = {
@@ -24,10 +26,19 @@ const EMPTY_FORM = {
   body: '',
 };
 
-export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDeleteIdea }) {
+export default function ContentStudio({
+  ideas,
+  loading,
+  isAdmin,
+  onAddIdea,
+  onUpdateIdea,
+  onDeleteIdea,
+  onSeedSample,
+}) {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  const [submitting, setSubmitting] = useState(false);
 
   const openCreateForm = () => {
     setEditingId(null);
@@ -38,11 +49,11 @@ export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDelete
   const openEditForm = (idea) => {
     setEditingId(idea.id);
     setFormData({
-      title: idea.title,
-      category: idea.category,
-      status: idea.status,
-      summary: idea.summary,
-      body: idea.body,
+      title: idea.title || '',
+      category: idea.category || '신문 칼럼 / 에세이',
+      status: idea.status || '아이디어',
+      summary: idea.summary || '',
+      body: idea.body || '',
     });
     setIsFormOpen(true);
   };
@@ -53,39 +64,54 @@ export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDelete
     setFormData(EMPTY_FORM);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) return;
 
     const today = new Date().toISOString().slice(0, 10);
-    if (editingId) {
-      onUpdateIdea(editingId, {
-        ...formData,
-        updatedAt: today,
-      });
-    } else {
-      onAddIdea({
-        id: `idea-${Date.now()}`,
-        ...formData,
-        updatedAt: today,
-      });
+    setSubmitting(true);
+    try {
+      if (editingId) {
+        await onUpdateIdea(editingId, {
+          ...formData,
+          updatedAt: today,
+        });
+      } else {
+        await onAddIdea({
+          ...formData,
+          updatedAt: today,
+        });
+      }
+      closeForm();
+    } finally {
+      setSubmitting(false);
     }
-    closeForm();
   };
 
   return (
     <section className="space-y-6">
-      {/* 샘플 모드 안내 배너 */}
-      <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-sm text-indigo-900">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
-        <div>
-          <p className="font-semibold">브라우저 메모리 임시 저장 모드</p>
-          <p className="mt-0.5 text-xs text-indigo-700">
-            이 화면에서 새 글을 추가·수정·삭제하며 자유롭게 테스트해 볼 수 있습니다.
-            현재는 샘플 데이터 상태이므로 페이지를 새로고침하면 초기 예시 글로 돌아갑니다.
-          </p>
+      {/* 권한 안내 배너 */}
+      {isAdmin ? (
+        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-900">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <div>
+            <p className="font-semibold">관리자 로그인 상태 (Firebase 실시간 저장)</p>
+            <p className="mt-0.5 text-xs text-emerald-700">
+              새 글을 추가하거나 수정·삭제하면 Firebase Firestore 데이터베이스에 영구 저장되며, 모든 방문자에게 즉시 반영됩니다.
+            </p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+          <Lock className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" />
+          <div>
+            <p className="font-semibold">공개 열람 전용 모드</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              현재는 열람만 가능합니다. 상단 오른쪽의 <strong>관리자 로그인</strong> 버튼으로 지정된 구글 계정에 로그인하면 글을 작성·수정·삭제할 수 있습니다.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* 상단 바 */}
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -100,21 +126,23 @@ export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDelete
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateForm}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-        >
-          <Plus className="h-4 w-4" />
-          <span>새 아이디어/초고 추가</span>
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={openCreateForm}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            <span>새 아이디어/초고 추가</span>
+          </button>
+        )}
       </div>
 
-      {/* 작성 / 수정 폼 */}
-      {isFormOpen && (
+      {/* 관리자 전용 작성 / 수정 폼 */}
+      {isAdmin && isFormOpen && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-md space-y-4"
+          className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-6 shadow-md"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h3 className="text-lg font-bold text-slate-900">
@@ -210,22 +238,39 @@ export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDelete
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+              disabled={submitting}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              <span>{editingId ? '수정 저장' : '임시 저장'}</span>
+              <span>{submitting ? '저장 중...' : editingId ? '수정 저장' : 'Firebase 저장'}</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* 아이디어 / 초고 목록 */}
-      {ideas.length === 0 ? (
+      {/* 로딩 / 빈 상태 / 목록 */}
+      {loading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+          Firebase에서 콘텐츠 아이디어 목록을 불러오는 중입니다...
+        </div>
+      ) : ideas.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <p className="text-base font-semibold text-slate-700">등록된 아이디어/초고가 없습니다.</p>
           <p className="mt-1 text-sm text-slate-500">
-            오른쪽 위의 &lsquo;새 아이디어/초고 추가&rsquo; 버튼을 눌러 첫 글을 작성해 보세요.
+            {isAdmin
+              ? '아래 버튼을 눌러 기본 샘플 아이디어 3건을 바로 채우거나, 새 글을 작성해 보세요.'
+              : '관리자가 콘텐츠 아이디어를 등록하면 이곳에 표시됩니다.'}
           </p>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onSeedSample}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>기본 샘플 아이디어 3건 불러오기</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -254,24 +299,26 @@ export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDelete
                     <h3 className="text-lg font-bold text-slate-900">{idea.title}</h3>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => openEditForm(idea)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      <span>수정</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteIdea(idea.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:border-rose-300 hover:bg-rose-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      <span>삭제</span>
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditForm(idea)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>수정</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteIdea(idea.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:border-rose-300 hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>삭제</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {idea.summary && (

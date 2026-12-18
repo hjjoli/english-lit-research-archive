@@ -1,41 +1,237 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import Header from './components/Header';
 import ResearchArchive from './components/ResearchArchive';
 import ContentStudio from './components/ContentStudio';
+import { auth, db, googleProvider, ADMIN_EMAIL } from './firebase';
 import { INITIAL_RESEARCH_ITEMS, INITIAL_CONTENT_IDEAS } from './data/sampleData';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('archive');
-  const [researchItems] = useState(INITIAL_RESEARCH_ITEMS);
-  const [ideas, setIdeas] = useState(INITIAL_CONTENT_IDEAS);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  const handleAddIdea = (newIdea) => {
-    setIdeas((prev) => [newIdea, ...prev]);
-  };
+  const [researchItems, setResearchItems] = useState([]);
+  const [researchLoading, setResearchLoading] = useState(true);
 
-  const handleUpdateIdea = (id, updatedFields) => {
-    setIdeas((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...updatedFields } : item))
+  const [ideas, setIdeas] = useState([]);
+  const [ideasLoading, setIdeasLoading] = useState(true);
+
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const isAdmin = Boolean(
+    user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const unsubResearch = onSnapshot(
+      collection(db, 'researchItems'),
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+        setResearchItems(list);
+        setResearchLoading(false);
+      },
+      (error) => {
+        console.error('연구 자료 불러오기 오류:', error);
+        setErrorMessage('데이터를 불러오지 못했습니다. Firebase Firestore 보안 규칙을 확인해 주세요.');
+        setResearchLoading(false);
+      }
     );
+
+    const unsubIdeas = onSnapshot(
+      collection(db, 'contentIdeas'),
+      (snapshot) => {
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        setIdeas(list);
+        setIdeasLoading(false);
+      },
+      (error) => {
+        console.error('아이디어 불러오기 오류:', error);
+        setIdeasLoading(false);
+      }
+    );
+
+    return () => {
+      unsubResearch();
+      unsubIdeas();
+    };
+  }, []);
+
+  const handleLogin = async () => {
+    setErrorMessage('');
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error) {
+      console.error('로그인 오류:', error);
+      setErrorMessage('구글 로그인 중 문제가 발생했습니다. 팝업 차단 해제 및 승인된 도메인을 확인해 주세요.');
+    }
   };
 
-  const handleDeleteIdea = (id) => {
-    setIdeas((prev) => prev.filter((item) => item.id !== id));
+  const handleLogout = async () => {
+    setErrorMessage('');
+    await signOut(auth);
+  };
+
+  const handleAddResearch = async (payload) => {
+    setErrorMessage('');
+    try {
+      await addDoc(collection(db, 'researchItems'), {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('연구 자료 저장 오류:', error);
+      setErrorMessage('저장 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+      throw error;
+    }
+  };
+
+  const handleUpdateResearch = async (id, payload) => {
+    setErrorMessage('');
+    try {
+      await updateDoc(doc(db, 'researchItems', id), payload);
+    } catch (error) {
+      console.error('연구 자료 수정 오류:', error);
+      setErrorMessage('수정 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+      throw error;
+    }
+  };
+
+  const handleDeleteResearch = async (id) => {
+    setErrorMessage('');
+    try {
+      await deleteDoc(doc(db, 'researchItems', id));
+    } catch (error) {
+      console.error('연구 자료 삭제 오류:', error);
+      setErrorMessage('삭제 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+    }
+  };
+
+  const handleSeedResearch = async () => {
+    setErrorMessage('');
+    try {
+      const batch = writeBatch(db);
+      INITIAL_RESEARCH_ITEMS.forEach((item) => {
+        const { id, ...rest } = item;
+        const ref = doc(collection(db, 'researchItems'));
+        batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error('샘플 연구 자료 등록 오류:', error);
+      setErrorMessage('샘플 자료를 저장하지 못했습니다. Firestore 보안 규칙을 확인해 주세요.');
+    }
+  };
+
+  const handleAddIdea = async (payload) => {
+    setErrorMessage('');
+    try {
+      await addDoc(collection(db, 'contentIdeas'), {
+        ...payload,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+      console.error('아이디어 저장 오류:', error);
+      setErrorMessage('저장 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+      throw error;
+    }
+  };
+
+  const handleUpdateIdea = async (id, payload) => {
+    setErrorMessage('');
+    try {
+      await updateDoc(doc(db, 'contentIdeas', id), payload);
+    } catch (error) {
+      console.error('아이디어 수정 오류:', error);
+      setErrorMessage('수정 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+      throw error;
+    }
+  };
+
+  const handleDeleteIdea = async (id) => {
+    setErrorMessage('');
+    try {
+      await deleteDoc(doc(db, 'contentIdeas', id));
+    } catch (error) {
+      console.error('아이디어 삭제 오류:', error);
+      setErrorMessage('삭제 권한이 없습니다. 관리자 계정 및 Firestore 보안 규칙을 확인해 주세요.');
+    }
+  };
+
+  const handleSeedIdeas = async () => {
+    setErrorMessage('');
+    try {
+      const batch = writeBatch(db);
+      INITIAL_CONTENT_IDEAS.forEach((item) => {
+        const { id, ...rest } = item;
+        const ref = doc(collection(db, 'contentIdeas'));
+        batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+      });
+      await batch.commit();
+    } catch (error) {
+      console.error('샘플 아이디어 등록 오류:', error);
+      setErrorMessage('샘플 아이디어를 저장하지 못했습니다. Firestore 보안 규칙을 확인해 주세요.');
+    }
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <Header activeTab={activeTab} onChangeTab={setActiveTab} />
+      <Header
+        activeTab={activeTab}
+        onChangeTab={setActiveTab}
+        user={user}
+        isAdmin={isAdmin}
+        authLoading={authLoading}
+        onLogin={handleLogin}
+        onLogout={handleLogout}
+      />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        {errorMessage && (
+          <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {errorMessage}
+          </div>
+        )}
+
         {activeTab === 'archive' ? (
-          <ResearchArchive items={researchItems} />
+          <ResearchArchive
+            items={researchItems}
+            loading={researchLoading}
+            isAdmin={isAdmin}
+            onAddItem={handleAddResearch}
+            onUpdateItem={handleUpdateResearch}
+            onDeleteItem={handleDeleteResearch}
+            onSeedSample={handleSeedResearch}
+          />
         ) : (
           <ContentStudio
             ideas={ideas}
+            loading={ideasLoading}
+            isAdmin={isAdmin}
             onAddIdea={handleAddIdea}
             onUpdateIdea={handleUpdateIdea}
             onDeleteIdea={handleDeleteIdea}
+            onSeedSample={handleSeedIdeas}
           />
         )}
       </main>
