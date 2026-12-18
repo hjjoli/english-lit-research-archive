@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  FileText,
+  Info,
+  Save,
+  X,
+  Calendar,
+} from 'lucide-react';
+
+const STATUS_STYLES = {
+  아이디어: 'bg-amber-50 text-amber-700 border-amber-200',
+  '초고 작성 중': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  '검토 완료': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+};
+
+const EMPTY_FORM = {
+  title: '',
+  category: '신문 칼럼 / 에세이',
+  status: '아이디어',
+  summary: '',
+  body: '',
+};
+
+export default function ContentStudio({ ideas, onAddIdea, onUpdateIdea, onDeleteIdea }) {
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+
+  const openCreateForm = () => {
+    setEditingId(null);
+    setFormData(EMPTY_FORM);
+    setIsFormOpen(true);
+  };
+
+  const openEditForm = (idea) => {
+    setEditingId(idea.id);
+    setFormData({
+      title: idea.title,
+      category: idea.category,
+      status: idea.status,
+      summary: idea.summary,
+      body: idea.body,
+    });
+    setIsFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setIsFormOpen(false);
+    setEditingId(null);
+    setFormData(EMPTY_FORM);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!formData.title.trim()) return;
+
+    const today = new Date().toISOString().slice(0, 10);
+    if (editingId) {
+      onUpdateIdea(editingId, {
+        ...formData,
+        updatedAt: today,
+      });
+    } else {
+      onAddIdea({
+        id: `idea-${Date.now()}`,
+        ...formData,
+        updatedAt: today,
+      });
+    }
+    closeForm();
+  };
+
+  return (
+    <section className="space-y-6">
+      {/* 샘플 모드 안내 배너 */}
+      <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 text-sm text-indigo-900">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" />
+        <div>
+          <p className="font-semibold">브라우저 메모리 임시 저장 모드</p>
+          <p className="mt-0.5 text-xs text-indigo-700">
+            이 화면에서 새 글을 추가·수정·삭제하며 자유롭게 테스트해 볼 수 있습니다.
+            현재는 샘플 데이터 상태이므로 페이지를 새로고침하면 초기 예시 글로 돌아갑니다.
+          </p>
+        </div>
+      </div>
+
+      {/* 상단 바 */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
+            <FileText className="h-3.5 w-3.5" />
+            Content Ideas &amp; Drafts
+          </span>
+          <h2 className="mt-1 text-2xl font-bold text-slate-900">콘텐츠 아이디어 / 초고</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            에세이, 칼럼, 대중 강연, 학회 발표 아이디어를 기록하고 초고를 다듬는 작업 공간입니다.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreateForm}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+        >
+          <Plus className="h-4 w-4" />
+          <span>새 아이디어/초고 추가</span>
+        </button>
+      </div>
+
+      {/* 작성 / 수정 폼 */}
+      {isFormOpen && (
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-2xl border border-indigo-200 bg-white p-6 shadow-md space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 className="text-lg font-bold text-slate-900">
+              {editingId ? '아이디어/초고 수정하기' : '새 아이디어/초고 작성하기'}
+            </h3>
+            <button
+              type="button"
+              onClick={closeForm}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              aria-label="닫기"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                제목 *
+              </label>
+              <input
+                type="text"
+                required
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                placeholder="예: [에세이] 현대 독자에게 제인 오스틴이 건네는 질문"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                콘텐츠 유형
+              </label>
+              <input
+                type="text"
+                value={formData.category}
+                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                placeholder="예: 신문 칼럼, 대중 강연, 학회 발표"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                진행 상태
+              </label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              >
+                <option value="아이디어">아이디어</option>
+                <option value="초고 작성 중">초고 작성 중</option>
+                <option value="검토 완료">검토 완료</option>
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                한 줄 요약
+              </label>
+              <input
+                type="text"
+                value={formData.summary}
+                onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
+                placeholder="이 글이나 강연에서 전달하고 싶은 핵심 메시지를 적어주세요."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                본문 메모 / 목차 초고
+              </label>
+              <textarea
+                rows={5}
+                value={formData.body}
+                onChange={(e) => setFormData({ ...formData, body: e.target.value })}
+                placeholder="구체적인 목차, 인용할 문학 작품 구절, 아이디어 메모를 자유롭게 적어주세요."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={closeForm}
+              className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            >
+              취소
+            </button>
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+            >
+              <Save className="h-4 w-4" />
+              <span>{editingId ? '수정 저장' : '임시 저장'}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* 아이디어 / 초고 목록 */}
+      {ideas.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
+          <p className="text-base font-semibold text-slate-700">등록된 아이디어/초고가 없습니다.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            오른쪽 위의 &lsquo;새 아이디어/초고 추가&rsquo; 버튼을 눌러 첫 글을 작성해 보세요.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {ideas.map((idea) => {
+            const statusClass =
+              STATUS_STYLES[idea.status] || 'bg-slate-100 text-slate-700 border-slate-200';
+            return (
+              <article
+                key={idea.id}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-indigo-200"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className={`rounded-full border px-2.5 py-0.5 font-semibold ${statusClass}`}>
+                        {idea.status}
+                      </span>
+                      <span className="rounded-md bg-slate-100 px-2.5 py-0.5 font-medium text-slate-600">
+                        {idea.category}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-slate-400">
+                        <Calendar className="h-3.5 w-3.5" />
+                        {idea.updatedAt}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900">{idea.title}</h3>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEditForm(idea)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>수정</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteIdea(idea.id)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:border-rose-300 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>삭제</span>
+                    </button>
+                  </div>
+                </div>
+
+                {idea.summary && (
+                  <p className="mt-3 text-sm font-medium text-slate-700">{idea.summary}</p>
+                )}
+
+                {idea.body && (
+                  <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 font-sans text-sm leading-relaxed text-slate-600">
+                    {idea.body}
+                  </pre>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
