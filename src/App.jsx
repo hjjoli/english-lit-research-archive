@@ -130,8 +130,14 @@ export default function App() {
   const handleSeedResearch = async () => {
     setErrorMessage('');
     try {
+      const existingTitles = new Set(researchItems.map((item) => item.title));
+      const missingItems = INITIAL_RESEARCH_ITEMS.filter(
+        (item) => !existingTitles.has(item.title)
+      );
+      if (missingItems.length === 0) return;
+
       const batch = writeBatch(db);
-      INITIAL_RESEARCH_ITEMS.forEach((item) => {
+      missingItems.forEach((item) => {
         const { id, ...rest } = item;
         const ref = doc(collection(db, 'researchItems'));
         batch.set(ref, { ...rest, createdAt: serverTimestamp() });
@@ -181,8 +187,14 @@ export default function App() {
   const handleSeedIdeas = async () => {
     setErrorMessage('');
     try {
+      const existingTitles = new Set(ideas.map((item) => item.title));
+      const missingIdeas = INITIAL_CONTENT_IDEAS.filter(
+        (item) => !existingTitles.has(item.title)
+      );
+      if (missingIdeas.length === 0) return;
+
       const batch = writeBatch(db);
-      INITIAL_CONTENT_IDEAS.forEach((item) => {
+      missingIdeas.forEach((item) => {
         const { id, ...rest } = item;
         const ref = doc(collection(db, 'contentIdeas'));
         batch.set(ref, { ...rest, createdAt: serverTimestamp() });
