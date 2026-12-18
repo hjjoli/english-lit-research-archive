@@ -16,6 +16,20 @@ import ContentStudio from './components/ContentStudio';
 import { auth, db, googleProvider, ADMIN_EMAIL } from './firebase';
 import { INITIAL_RESEARCH_ITEMS, INITIAL_CONTENT_IDEAS } from './data/sampleData';
 
+const LEGACY_LIT_RESEARCH_TITLES = new Set([
+  '빅토리아 시대 서간문 문화와 디지털 인문학의 접점',
+  '버지니아 울프의 『댈러웨이 부인』에 나타난 시간성과 도시 공간',
+  '셰익스피어 비극 독백의 인지시학적 접근',
+  '현대 영미권 탈식민 서사에 나타난 이중언어와 정체성',
+  '학부 영문학 세미나에서의 AI 보조 정독(Close Reading) 교수법',
+]);
+
+const LEGACY_LIT_IDEA_TITLES = new Set([
+  '[칼럼 초고] AI 시대에 왜 우리는 여전히 19세기 영국 소설을 읽는가',
+  '[유튜브/특강 기획] 15분 만에 이해하는 『프랑켄슈타인』과 현대 과학 윤리',
+  '[학회 발표 메모] 디지털 아카이브 기반 한국 내 영문학 번역사 정리',
+]);
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('archive');
   const [user, setUser] = useState(null);
@@ -130,19 +144,29 @@ export default function App() {
   const handleSeedResearch = async () => {
     setErrorMessage('');
     try {
-      const existingTitles = new Set(researchItems.map((item) => item.title));
-      const missingItems = INITIAL_RESEARCH_ITEMS.filter(
-        (item) => !existingTitles.has(item.title)
-      );
-      if (missingItems.length === 0) return;
-
       const batch = writeBatch(db);
-      missingItems.forEach((item) => {
-        const { id, ...rest } = item;
-        const ref = doc(collection(db, 'researchItems'));
-        batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+      let hasChanges = false;
+
+      researchItems.forEach((item) => {
+        if (LEGACY_LIT_RESEARCH_TITLES.has(item.title)) {
+          batch.delete(doc(db, 'researchItems', item.id));
+          hasChanges = true;
+        }
       });
-      await batch.commit();
+
+      const existingTitles = new Set(researchItems.map((item) => item.title));
+      INITIAL_RESEARCH_ITEMS.forEach((item) => {
+        if (!existingTitles.has(item.title)) {
+          const { id, ...rest } = item;
+          const ref = doc(collection(db, 'researchItems'));
+          batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+          hasChanges = true;
+        }
+      });
+
+      if (hasChanges) {
+        await batch.commit();
+      }
     } catch (error) {
       console.error('샘플 연구 자료 등록 오류:', error);
       setErrorMessage('샘플 자료를 저장하지 못했습니다. Firestore 보안 규칙을 확인해 주세요.');
@@ -187,19 +211,29 @@ export default function App() {
   const handleSeedIdeas = async () => {
     setErrorMessage('');
     try {
-      const existingTitles = new Set(ideas.map((item) => item.title));
-      const missingIdeas = INITIAL_CONTENT_IDEAS.filter(
-        (item) => !existingTitles.has(item.title)
-      );
-      if (missingIdeas.length === 0) return;
-
       const batch = writeBatch(db);
-      missingIdeas.forEach((item) => {
-        const { id, ...rest } = item;
-        const ref = doc(collection(db, 'contentIdeas'));
-        batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+      let hasChanges = false;
+
+      ideas.forEach((item) => {
+        if (LEGACY_LIT_IDEA_TITLES.has(item.title)) {
+          batch.delete(doc(db, 'contentIdeas', item.id));
+          hasChanges = true;
+        }
       });
-      await batch.commit();
+
+      const existingTitles = new Set(ideas.map((item) => item.title));
+      INITIAL_CONTENT_IDEAS.forEach((item) => {
+        if (!existingTitles.has(item.title)) {
+          const { id, ...rest } = item;
+          const ref = doc(collection(db, 'contentIdeas'));
+          batch.set(ref, { ...rest, createdAt: serverTimestamp() });
+          hasChanges = true;
+        }
+      });
+
+      if (hasChanges) {
+        await batch.commit();
+      }
     } catch (error) {
       console.error('샘플 아이디어 등록 오류:', error);
       setErrorMessage('샘플 아이디어를 저장하지 못했습니다. Firestore 보안 규칙을 확인해 주세요.');
