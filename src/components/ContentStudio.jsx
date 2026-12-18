@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 
 const STATUS_STYLES = {
-  아이디어: 'bg-amber-50 text-amber-700 border-amber-200',
-  '초고 작성 중': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  아이디어: 'bg-amber-100 text-amber-900 border-amber-300',
+  '초고 작성 중': 'bg-slate-900 text-amber-300 border-slate-800',
   '검토 완료': 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
@@ -92,11 +92,11 @@ export default function ContentStudio({
     <section className="space-y-6">
       {/* 권한 안내 배너 */}
       {isAdmin ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-900">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <div>
             <p className="font-semibold">관리자 로그인 상태 (Firebase 실시간 저장)</p>
-            <p className="mt-0.5 text-xs text-emerald-700">
+            <p className="mt-0.5 text-xs text-slate-700">
               새 글을 추가하거나 수정·삭제하면 Firebase Firestore 데이터베이스에 영구 저장되며, 모든 방문자에게 즉시 반영됩니다.
             </p>
           </div>
@@ -114,13 +114,13 @@ export default function ContentStudio({
       )}
 
       {/* 상단 바 */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 border-t-4 border-t-slate-900 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
-            <FileText className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+            <FileText className="h-3.5 w-3.5 text-amber-700" />
             Content Ideas &amp; Drafts
           </span>
-          <h2 className="mt-1 text-2xl font-bold text-slate-900">콘텐츠 아이디어 / 초고</h2>
+          <h2 className="mt-2 text-2xl font-bold text-slate-900">콘텐츠 아이디어 / 초고</h2>
           <p className="mt-1 text-sm text-slate-600">
             에세이, 칼럼, 대중 강연, 학회 발표 아이디어를 기록하고 초고를 다듬는 작업 공간입니다.
           </p>
@@ -131,17 +131,17 @@ export default function ContentStudio({
             <button
               type="button"
               onClick={onSeedSample}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-amber-600" />
               <span>기본 샘플 채우기</span>
             </button>
             <button
               type="button"
               onClick={openCreateForm}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 text-amber-400" />
               <span>새 아이디어/초고 추가</span>
             </button>
           </div>

@@ -133,39 +133,43 @@ export default function ResearchArchive({
   return (
     <section className="space-y-6">
       {/* 섹션 헤더 */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 border-t-4 border-t-slate-900 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
-              <BookMarked className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-900">
+              <BookMarked className="h-3.5 w-3.5 text-amber-700" />
               Research Repository
             </span>
-            <h2 className="mt-1 text-2xl font-bold text-slate-900">연구 아카이브</h2>
+            <h2 className="mt-2 text-2xl font-bold text-slate-900">연구 아카이브</h2>
             <p className="mt-1 text-sm text-slate-600">
               학술 논문, 학회 발표, 강의 연구 자료를 주제별 태그와 키워드로 빠르게 찾아보세요.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="text-sm font-medium text-slate-500">
-              총 <span className="font-bold text-indigo-600">{filteredItems.length}</span>건의 자료
+            <div className="text-sm font-medium text-slate-600">
+              총{' '}
+              <span className="rounded-md bg-amber-100 px-2 py-0.5 font-bold text-amber-900">
+                {filteredItems.length}
+              </span>
+              건의 자료
             </div>
             {isAdmin && (
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={onSeedSample}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-100"
                 >
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-4 w-4 text-amber-600" />
                   <span>기본 샘플 채우기</span>
                 </button>
                 <button
                   type="button"
                   onClick={openCreateForm}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Plus className="h-4 w-4 text-amber-400" />
                   <span>새 연구 자료 추가</span>
                 </button>
               </div>
@@ -182,7 +186,7 @@ export default function ResearchArchive({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="논문 제목, 영문 부제, 요약, 출처 또는 태그로 검색하세요..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder-slate-400 transition focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
             />
             {searchQuery && (
               <button
@@ -199,7 +203,7 @@ export default function ResearchArchive({
           {/* 태그 필터 */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-              <Tag className="h-3.5 w-3.5" />
+              <Tag className="h-3.5 w-3.5 text-amber-600" />
               주제 필터:
             </span>
             {allTags.map((tag) => {
@@ -209,10 +213,10 @@ export default function ResearchArchive({
                   key={tag}
                   type="button"
                   onClick={() => setSelectedTag(tag)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700'
+                      ? 'bg-slate-900 text-amber-300 shadow-sm'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:border-amber-400 hover:bg-amber-50 hover:text-slate-900'
                   }`}
                 >
                   {tag}
@@ -421,11 +425,11 @@ export default function ResearchArchive({
           {filteredItems.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-md"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="rounded-md bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+                  <span className="rounded-md bg-amber-100 px-2.5 py-1 font-bold text-amber-900">
                     {item.type}
                   </span>
                   <div className="flex items-center gap-2">
@@ -437,7 +441,7 @@ export default function ResearchArchive({
                         <button
                           type="button"
                           onClick={() => openEditForm(item)}
-                          className="rounded-md p-1 text-slate-400 hover:bg-indigo-50 hover:text-indigo-700"
+                          className="rounded-md p-1 text-slate-400 hover:bg-amber-50 hover:text-slate-900"
                           title="수정"
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -477,7 +481,7 @@ export default function ResearchArchive({
                         key={tag}
                         type="button"
                         onClick={() => setSelectedTag(tag)}
-                        className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700"
+                        className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-amber-100 hover:text-amber-900"
                       >
                         #{tag}
                       </button>
@@ -488,7 +492,7 @@ export default function ResearchArchive({
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-400 hover:text-slate-950"
                   >
                     <span>원문/자료 링크</span>
                     <ExternalLink className="h-3.5 w-3.5" />

@@ -282,8 +282,14 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <p>© 2026 Prof. Ashley&apos;s AI &amp; English Language Teaching Archive · AI &amp; AI-Assisted English Language Teaching</p>
+      <footer className="border-t-4 border-amber-400 bg-slate-900 py-6 text-center text-xs text-slate-300">
+        <p>
+          © 2026{' '}
+          <span className="font-semibold text-amber-300">
+            Prof. Ashley&apos;s AI &amp; English Language Teaching Archive
+          </span>{' '}
+          · AI &amp; AI-Assisted English Language Teaching
+        </p>
       </footer>
     </div>
   );
