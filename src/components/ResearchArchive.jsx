@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   ExternalLink,
@@ -11,7 +11,10 @@ import {
   Trash2,
   Save,
   Sparkles,
+  Volume2,
+  Square,
 } from 'lucide-react';
+import { speakText, stopSpeaking, isTtsSupported } from '../services/speechHelper';
 
 const EMPTY_FORM = {
   title: '',
@@ -39,6 +42,28 @@ export default function ResearchArchive({
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [speakingId, setSpeakingId] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
+  const handleToggleSpeak = (item) => {
+    if (speakingId === item.id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+
+    const textToRead = `${item.title}. ${item.summary || ''}`;
+    setSpeakingId(item.id);
+    speakText(textToRead, {
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
 
   const allTags = useMemo(() => {
     const tagSet = new Set();
@@ -488,15 +513,42 @@ export default function ResearchArchive({
                     ))}
                   </div>
 
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-400 hover:text-slate-950"
-                  >
-                    <span>원문/자료 링크</span>
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  <div className="flex items-center gap-2">
+                    {isTtsSupported() && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSpeak(item)}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                          speakingId === item.id
+                            ? 'border-amber-400 bg-amber-100 text-amber-950'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400 hover:bg-amber-50'
+                        }`}
+                        title={speakingId === item.id ? '읽기 중지' : '음성으로 듣기 (TTS)'}
+                      >
+                        {speakingId === item.id ? (
+                          <>
+                            <Square className="h-3 w-3 fill-current" />
+                            <span>중지</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3.5 w-3.5 text-amber-600" />
+                            <span>듣기</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-400 hover:text-slate-950"
+                    >
+                      <span>원문/자료 링크</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
                 </div>
               </div>
             </article>

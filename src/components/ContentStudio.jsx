@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Plus,
   Pencil,
@@ -15,8 +15,19 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
+  Volume2,
+  Square,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import { generateContentDraft, getStoredGeminiApiKey } from '../services/geminiApi';
+import {
+  isTtsSupported,
+  isSttSupported,
+  speakText,
+  stopSpeaking,
+  startSpeechRecognition,
+} from '../services/speechHelper';
 
 const STATUS_STYLES = {
   아이디어: 'bg-amber-100 text-amber-900 border-amber-300',
@@ -63,6 +74,83 @@ export default function ContentStudio({
   const [aiError, setAiError] = useState('');
   const [aiSuccess, setAiSuccess] = useState('');
 
+  // TTS / STT 상태
+  const [speakingId, setSpeakingId] = useState(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [sttLang, setSttLang] = useState('ko-KR');
+  const [interimText, setInterimText] = useState('');
+  const [sttError, setSttError] = useState('');
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      stopSpeaking();
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const stopRecording = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    setIsRecording(false);
+    setInterimText('');
+  };
+
+  const handleToggleRecording = () => {
+    setSttError('');
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+
+    const recognition = startSpeechRecognition({
+      lang: sttLang,
+      onResult: ({ finalText, interimText: liveText }) => {
+        setInterimText(liveText);
+        if (finalText) {
+          setFormData((prev) => {
+            const separator = prev.body && !prev.body.endsWith('\n') && !prev.body.endsWith(' ') ? ' ' : '';
+            return {
+              ...prev,
+              body: `${prev.body}${separator}${finalText.trim()}`,
+            };
+          });
+        }
+      },
+      onError: (msg) => {
+        setSttError(msg);
+        setIsRecording(false);
+        setInterimText('');
+      },
+      onEnd: () => {
+        setIsRecording(false);
+        setInterimText('');
+      },
+    });
+
+    if (recognition) {
+      recognitionRef.current = recognition;
+      setIsRecording(true);
+    }
+  };
+
+  const handleToggleSpeak = (idea) => {
+    if (speakingId === idea.id) {
+      stopSpeaking();
+      setSpeakingId(null);
+      return;
+    }
+
+    const textToRead = `${idea.title}. ${idea.summary || ''} ${idea.body || ''}`;
+    setSpeakingId(idea.id);
+    speakText(textToRead, {
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
+  };
+
   const openCreateForm = () => {
     setEditingId(null);
     setFormData(EMPTY_FORM);
@@ -86,11 +174,13 @@ export default function ContentStudio({
   };
 
   const closeForm = () => {
+    stopRecording();
     setIsFormOpen(false);
     setEditingId(null);
     setFormData(EMPTY_FORM);
     setAiError('');
     setAiSuccess('');
+    setSttError('');
   };
 
   const handleGenerateWithAI = async () => {
@@ -431,14 +521,69 @@ export default function ContentStudio({
             </div>
 
             <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                본문 메모 / 목차 초고
-              </label>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-slate-700">
+                  본문 메모 / 목차 초고
+                </label>
+
+                {isSttSupported() && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select
+                      value={sttLang}
+                      onChange={(e) => setSttLang(e.target.value)}
+                      disabled={isRecording}
+                      className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-slate-900 focus:outline-none disabled:opacity-60"
+                      title="음성 인식 언어 선택"
+                    >
+                      <option value="ko-KR">한국어 (KO)</option>
+                      <option value="en-US">영어 (EN)</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleToggleRecording}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                        isRecording
+                          ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
+                          : 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                      }`}
+                    >
+                      {isRecording ? (
+                        <>
+                          <MicOff className="h-3.5 w-3.5 animate-pulse" />
+                          <span>녹음 중지</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-3.5 w-3.5 text-amber-600" />
+                          <span>음성으로 받아적기 (STT)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {isRecording && (
+                <div className="mb-2 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                  <span className="h-2 w-2 animate-ping rounded-full bg-rose-600" />
+                  <span>
+                    마이크로 말씀하시면 본문에 바로 입력됩니다
+                    {interimText ? `: "${interimText}"` : '...'}
+                  </span>
+                </div>
+              )}
+
+              {sttError && (
+                <div className="mb-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  {sttError}
+                </div>
+              )}
+
               <textarea
                 rows={7}
                 value={formData.body}
                 onChange={(e) => setFormData({ ...formData, body: e.target.value })}
-                placeholder="구체적인 목차, 인용구, 아이디어 메모를 자유롭게 적어주세요."
+                placeholder="구체적인 목차, 인용구, 아이디어 메모를 자유롭게 적거나 [음성으로 받아적기] 버튼을 눌러 말해보세요."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               />
             </div>
@@ -515,26 +660,53 @@ export default function ContentStudio({
                     <h3 className="text-lg font-bold text-slate-900">{idea.title}</h3>
                   </div>
 
-                  {isAdmin && (
-                    <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
+                    {isTtsSupported() && (
                       <button
                         type="button"
-                        onClick={() => openEditForm(idea)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-amber-400 hover:bg-amber-50 hover:text-slate-900"
+                        onClick={() => handleToggleSpeak(idea)}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                          speakingId === idea.id
+                            ? 'border-amber-400 bg-amber-100 text-amber-950'
+                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400 hover:bg-amber-50'
+                        }`}
+                        title={speakingId === idea.id ? '읽기 중지' : '음성으로 듣기 (TTS)'}
                       >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>수정</span>
+                        {speakingId === idea.id ? (
+                          <>
+                            <Square className="h-3 w-3 fill-current" />
+                            <span>중지</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3.5 w-3.5 text-amber-600" />
+                            <span>듣기</span>
+                          </>
+                        )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteIdea(idea.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:border-rose-300 hover:bg-rose-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>삭제</span>
-                      </button>
-                    </div>
-                  )}
+                    )}
+
+                    {isAdmin && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(idea)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-amber-400 hover:bg-amber-50 hover:text-slate-900"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>수정</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteIdea(idea.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:border-rose-300 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>삭제</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 {idea.summary && (
