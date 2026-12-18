@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import Header from './components/Header';
+import EnglishPdfReader from './components/EnglishPdfReader';
 import ResearchArchive from './components/ResearchArchive';
 import ContentStudio from './components/ContentStudio';
 import ApiKeyModal from './components/ApiKeyModal';
@@ -266,15 +267,18 @@ export default function App() {
         )}
 
         {activeTab === 'archive' ? (
-          <ResearchArchive
-            items={researchItems}
-            loading={researchLoading}
-            isAdmin={isAdmin}
-            onAddItem={handleAddResearch}
-            onUpdateItem={handleUpdateResearch}
-            onDeleteItem={handleDeleteResearch}
-            onSeedSample={handleSeedResearch}
-          />
+          <div className="space-y-8">
+            <EnglishPdfReader />
+            <ResearchArchive
+              items={researchItems}
+              loading={researchLoading}
+              isAdmin={isAdmin}
+              onAddItem={handleAddResearch}
+              onUpdateItem={handleUpdateResearch}
+              onDeleteItem={handleDeleteResearch}
+              onSeedSample={handleSeedResearch}
+            />
+          </div>
         ) : (
           <ContentStudio
             ideas={ideas}
