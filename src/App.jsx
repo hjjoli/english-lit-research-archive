@@ -35,6 +35,7 @@ const LEGACY_LIT_IDEA_TITLES = new Set([
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('archive');
+  const [tabHistory, setTabHistory] = useState([]);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -47,6 +48,29 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState('');
   const [geminiApiKey, setGeminiApiKey] = useState(() => getStoredGeminiApiKey());
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
+
+  const handleChangeTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    setTabHistory((prev) => [...prev, activeTab]);
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoHome = () => {
+    if (activeTab !== 'archive') {
+      setTabHistory((prev) => [...prev, activeTab]);
+      setActiveTab('archive');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleGoBack = () => {
+    if (tabHistory.length === 0) return;
+    const prevTab = tabHistory[tabHistory.length - 1];
+    setTabHistory((prev) => prev.slice(0, -1));
+    setActiveTab(prevTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const isAdmin = Boolean(
     user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
@@ -249,7 +273,10 @@ export default function App() {
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
       <Header
         activeTab={activeTab}
-        onChangeTab={setActiveTab}
+        onChangeTab={handleChangeTab}
+        onGoHome={handleGoHome}
+        onGoBack={handleGoBack}
+        canGoBack={tabHistory.length > 0}
         user={user}
         isAdmin={isAdmin}
         authLoading={authLoading}

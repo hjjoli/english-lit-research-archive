@@ -352,6 +352,17 @@ export default function EnglishPdfReader() {
                   <span>중지</span>
                 </button>
               )}
+
+              {text.trim() && (
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>초기화</span>
+                </button>
+              )}
             </div>
           ) : (
             <span className="text-xs text-rose-600">

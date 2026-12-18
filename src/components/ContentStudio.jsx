@@ -19,6 +19,8 @@ import {
   Square,
   Mic,
   MicOff,
+  Undo2,
+  ArrowLeft,
 } from 'lucide-react';
 import { generateContentDraft, getStoredGeminiApiKey } from '../services/geminiApi';
 import {
@@ -64,6 +66,7 @@ export default function ContentStudio({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  const [previousFormData, setPreviousFormData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   // AI 생성 패널 상태
@@ -154,20 +157,23 @@ export default function ContentStudio({
   const openCreateForm = () => {
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setPreviousFormData(null);
     setAiError('');
     setAiSuccess('');
     setIsFormOpen(true);
   };
 
   const openEditForm = (idea) => {
-    setEditingId(idea.id);
-    setFormData({
+    const initial = {
       title: idea.title || '',
       category: idea.category || '신문 칼럼 / 에세이',
       status: idea.status || '아이디어',
       summary: idea.summary || '',
       body: idea.body || '',
-    });
+    };
+    setEditingId(idea.id);
+    setFormData(initial);
+    setPreviousFormData(initial);
     setAiError('');
     setAiSuccess('');
     setIsFormOpen(true);
@@ -178,9 +184,19 @@ export default function ContentStudio({
     setIsFormOpen(false);
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setPreviousFormData(null);
     setAiError('');
     setAiSuccess('');
     setSttError('');
+  };
+
+  const handleUndoForm = () => {
+    if (previousFormData) {
+      setFormData(previousFormData);
+    } else {
+      setFormData(EMPTY_FORM);
+    }
+    setAiSuccess('');
   };
 
   const handleGenerateWithAI = async () => {
@@ -212,6 +228,7 @@ export default function ContentStudio({
         generationType,
       });
 
+      setPreviousFormData(formData);
       setFormData((prev) => ({
         ...prev,
         title: result.title || prev.title || `[AI 초고] ${aiTopic.trim() || selectedResearch?.title}`,
@@ -338,9 +355,19 @@ export default function ContentStudio({
           className="space-y-5 rounded-2xl border border-slate-300 bg-white p-6 shadow-md"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-lg font-bold text-slate-900">
-              {editingId ? '아이디어/초고 수정하기' : '새 아이디어/초고 작성하기'}
-            </h3>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={closeForm}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>목록으로</span>
+              </button>
+              <h3 className="text-lg font-bold text-slate-900">
+                {editingId ? '아이디어/초고 수정하기' : '새 아이디어/초고 작성하기'}
+              </h3>
+            </div>
             <button
               type="button"
               onClick={closeForm}
@@ -589,7 +616,15 @@ export default function ContentStudio({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={handleUndoForm}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              <Undo2 className="h-4 w-4" />
+              <span>되돌리기</span>
+            </button>
             <button
               type="button"
               onClick={closeForm}

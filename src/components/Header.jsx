@@ -7,11 +7,16 @@ import {
   ShieldCheck,
   User,
   KeyRound,
+  Home,
+  ArrowLeft,
 } from 'lucide-react';
 
 export default function Header({
   activeTab,
   onChangeTab,
+  onGoHome,
+  onGoBack,
+  canGoBack,
   user,
   isAdmin,
   authLoading,
@@ -28,8 +33,13 @@ export default function Header({
   return (
     <header className="sticky top-0 z-30 border-b-4 border-amber-400 bg-slate-900 text-white shadow-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        {/* 사이트 제목 */}
-        <div className="flex items-center gap-3">
+        {/* 사이트 제목 (클릭 시 메인 화면으로 이동) */}
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="flex items-center gap-3 text-left transition hover:opacity-90"
+          title="메인 화면으로 돌아가기"
+        >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-sm">
             <GraduationCap className="h-5 w-5" />
           </div>
@@ -41,10 +51,35 @@ export default function Header({
               AI 및 AI 활용 영어교수법 연구 아카이브 &amp; 콘텐츠 스튜디오
             </p>
           </div>
-        </div>
+        </button>
 
         {/* 메뉴 탭 & 우측 로그인/권한 영역 */}
         <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+          <div className="flex items-center gap-1.5">
+            {canGoBack && (
+              <button
+                type="button"
+                onClick={onGoBack}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-400 hover:text-amber-300"
+                title="이전 화면으로 돌아가기"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>이전</span>
+              </button>
+            )}
+            {activeTab !== 'archive' && (
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:border-amber-400 hover:bg-amber-400 hover:text-slate-950"
+                title="메인 화면으로 돌아가기"
+              >
+                <Home className="h-3.5 w-3.5" />
+                <span>메인 화면</span>
+              </button>
+            )}
+          </div>
+
           <nav
             className="flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-800/90 p-1"
             aria-label="주요 메뉴"

@@ -13,6 +13,8 @@ import {
   Sparkles,
   Volume2,
   Square,
+  Undo2,
+  ArrowLeft,
 } from 'lucide-react';
 import { speakText, stopSpeaking, isTtsSupported } from '../services/speechHelper';
 
@@ -41,6 +43,7 @@ export default function ResearchArchive({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
 
@@ -98,12 +101,12 @@ export default function ResearchArchive({
   const openCreateForm = () => {
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setInitialFormSnapshot(EMPTY_FORM);
     setIsFormOpen(true);
   };
 
   const openEditForm = (item) => {
-    setEditingId(item.id);
-    setFormData({
+    const initial = {
       title: item.title || '',
       subtitle: item.subtitle || '',
       year: item.year || String(new Date().getFullYear()),
@@ -112,7 +115,10 @@ export default function ResearchArchive({
       summary: item.summary || '',
       tagsText: (item.tags || []).join(', '),
       url: item.url || '',
-    });
+    };
+    setEditingId(item.id);
+    setFormData(initial);
+    setInitialFormSnapshot(initial);
     setIsFormOpen(true);
   };
 
@@ -120,6 +126,11 @@ export default function ResearchArchive({
     setIsFormOpen(false);
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setInitialFormSnapshot(EMPTY_FORM);
+  };
+
+  const handleUndoForm = () => {
+    setFormData(initialFormSnapshot);
   };
 
   const handleSubmit = async (e) => {
@@ -259,9 +270,19 @@ export default function ResearchArchive({
           className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-6 shadow-md"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-lg font-bold text-slate-900">
-              {editingId ? '연구 자료 수정하기' : '새 연구 자료 등록하기'}
-            </h3>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={closeForm}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>목록으로</span>
+              </button>
+              <h3 className="text-lg font-bold text-slate-900">
+                {editingId ? '연구 자료 수정하기' : '새 연구 자료 등록하기'}
+              </h3>
+            </div>
             <button
               type="button"
               onClick={closeForm}
@@ -382,7 +403,15 @@ export default function ResearchArchive({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={handleUndoForm}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              <Undo2 className="h-4 w-4" />
+              <span>되돌리기</span>
+            </button>
             <button
               type="button"
               onClick={closeForm}
