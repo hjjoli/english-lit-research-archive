@@ -24,10 +24,10 @@ export default function Header({
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-              Prof. Ashley&apos;s Archive
+              Prof. Ashley&apos;s AI &amp; English Language Teaching Archive
             </h1>
             <p className="text-xs text-slate-500">
-              영어영문학과 연구 아카이브 &amp; 콘텐츠 스튜디오
+              AI 및 AI 활용 영어교수법 연구 아카이브 &amp; 콘텐츠 스튜디오
             </p>
           </div>
         </div>

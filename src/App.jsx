@@ -249,7 +249,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        <p>© 2026 Prof. Ashley&apos;s Research Archive · Department of English Language &amp; Literature</p>
+        <p>© 2026 Prof. Ashley&apos;s AI &amp; English Language Teaching Archive · AI &amp; AI-Assisted English Language Teaching</p>
       </footer>
     </div>
   );
