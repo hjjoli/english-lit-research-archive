@@ -1,4 +1,13 @@
-import { BookOpen, PenTool, GraduationCap, LogIn, LogOut, ShieldCheck, User } from 'lucide-react';
+import {
+  BookOpen,
+  PenTool,
+  GraduationCap,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  User,
+  KeyRound,
+} from 'lucide-react';
 
 export default function Header({
   activeTab,
@@ -8,6 +17,8 @@ export default function Header({
   authLoading,
   onLogin,
   onLogout,
+  hasApiKey,
+  onOpenApiKeyModal,
 }) {
   const navItems = [
     { id: 'archive', label: '연구 아카이브', icon: BookOpen },
@@ -64,7 +75,21 @@ export default function Header({
               로그인 확인 중...
             </div>
           ) : user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={onOpenApiKeyModal}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/60 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:bg-amber-400 hover:text-slate-950"
+                  title="Gemini API 키 설정"
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  <span>AI 설정(API 키)</span>
+                  {hasApiKey && (
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" title="API 키 연결됨" />
+                  )}
+                </button>
+              )}
               <div
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${
                   isAdmin

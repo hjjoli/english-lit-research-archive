@@ -10,13 +10,25 @@ import {
   X,
   Calendar,
   Sparkles,
+  KeyRound,
+  Wand2,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
+import { generateContentDraft, getStoredGeminiApiKey } from '../services/geminiApi';
 
 const STATUS_STYLES = {
   아이디어: 'bg-amber-100 text-amber-900 border-amber-300',
   '초고 작성 중': 'bg-slate-900 text-amber-300 border-slate-800',
   '검토 완료': 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
+
+const GENERATION_TYPES = [
+  '블로그/칼럼 아이디어 3가지',
+  '강의안/발표 초고',
+  '연구 요약 및 SNS 홍보문',
+];
 
 const EMPTY_FORM = {
   title: '',
@@ -30,6 +42,9 @@ export default function ContentStudio({
   ideas,
   loading,
   isAdmin,
+  researchItems,
+  hasApiKey,
+  onOpenApiKeyModal,
   onAddIdea,
   onUpdateIdea,
   onDeleteIdea,
@@ -40,9 +55,19 @@ export default function ContentStudio({
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
 
+  // AI 생성 패널 상태
+  const [aiTopic, setAiTopic] = useState('');
+  const [selectedResearchId, setSelectedResearchId] = useState('');
+  const [generationType, setGenerationType] = useState(GENERATION_TYPES[0]);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiSuccess, setAiSuccess] = useState('');
+
   const openCreateForm = () => {
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setAiError('');
+    setAiSuccess('');
     setIsFormOpen(true);
   };
 
@@ -55,6 +80,8 @@ export default function ContentStudio({
       summary: idea.summary || '',
       body: idea.body || '',
     });
+    setAiError('');
+    setAiSuccess('');
     setIsFormOpen(true);
   };
 
@@ -62,6 +89,52 @@ export default function ContentStudio({
     setIsFormOpen(false);
     setEditingId(null);
     setFormData(EMPTY_FORM);
+    setAiError('');
+    setAiSuccess('');
+  };
+
+  const handleGenerateWithAI = async () => {
+    setAiError('');
+    setAiSuccess('');
+
+    const apiKey = getStoredGeminiApiKey();
+    if (!apiKey) {
+      setAiError('먼저 [AI 설정(API 키)] 버튼에서 Gemini API 키를 입력해 주세요.');
+      onOpenApiKeyModal();
+      return;
+    }
+
+    const selectedResearch = (researchItems || []).find(
+      (item) => item.id === selectedResearchId
+    );
+
+    if (!aiTopic.trim() && !selectedResearch) {
+      setAiError('주제/키워드를 입력하거나 참고할 기존 연구 자료를 선택해 주세요.');
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const result = await generateContentDraft({
+        apiKey,
+        topic: aiTopic.trim(),
+        researchItem: selectedResearch,
+        generationType,
+      });
+
+      setFormData((prev) => ({
+        ...prev,
+        title: result.title || prev.title || `[AI 초고] ${aiTopic.trim() || selectedResearch?.title}`,
+        category: result.category || prev.category,
+        summary: result.summary || prev.summary,
+        body: result.body || prev.body,
+      }));
+      setAiSuccess('AI가 초고를 생성해 아래 입력칸에 채웠습니다. 내용을 다듬은 뒤 [Firestore에 저장]을 눌러 주세요!');
+    } catch (error) {
+      setAiError(error.message || 'AI 생성 중 오류가 발생했습니다.');
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -92,14 +165,34 @@ export default function ContentStudio({
     <section className="space-y-6">
       {/* 권한 안내 배너 */}
       {isAdmin ? (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <div>
-            <p className="font-semibold">관리자 로그인 상태 (Firebase 실시간 저장)</p>
-            <p className="mt-0.5 text-xs text-slate-700">
-              새 글을 추가하거나 수정·삭제하면 Firebase Firestore 데이터베이스에 영구 저장되며, 모든 방문자에게 즉시 반영됩니다.
-            </p>
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-slate-900 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">관리자 로그인 상태 (Firebase 실시간 저장 &amp; AI 보조)</p>
+              <p className="mt-0.5 text-xs text-slate-700">
+                새 글을 추가하거나 AI로 초고를 생성해 Firebase Firestore에 영구 저장할 수 있습니다.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenApiKeyModal}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-slate-900 sm:self-center"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-amber-600" />
+            <span>AI 설정(API 키)</span>
+            {hasApiKey ? (
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                API 키 연결됨
+              </span>
+            ) : (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                미연결
+              </span>
+            )}
+          </button>
         </div>
       ) : (
         <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
@@ -122,7 +215,7 @@ export default function ContentStudio({
           </span>
           <h2 className="mt-2 text-2xl font-bold text-slate-900">콘텐츠 아이디어 / 초고</h2>
           <p className="mt-1 text-sm text-slate-600">
-            에세이, 칼럼, 대중 강연, 학회 발표 아이디어를 기록하고 초고를 다듬는 작업 공간입니다.
+            에세이, 칼럼, 대중 강연, 학회 발표 아이디어를 기록하고 AI 보조 기능으로 초고를 다듬는 작업 공간입니다.
           </p>
         </div>
 
@@ -148,11 +241,11 @@ export default function ContentStudio({
         )}
       </div>
 
-      {/* 관리자 전용 작성 / 수정 폼 */}
+      {/* 관리자 전용 작성 / 수정 폼 + AI 생성 패널 */}
       {isAdmin && isFormOpen && (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-indigo-200 bg-white p-6 shadow-md"
+          className="space-y-5 rounded-2xl border border-slate-300 bg-white p-6 shadow-md"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h3 className="text-lg font-bold text-slate-900">
@@ -168,6 +261,119 @@ export default function ContentStudio({
             </button>
           </div>
 
+          {/* AI 생성 패널 */}
+          <div className="space-y-4 rounded-2xl border border-amber-300 bg-gradient-to-br from-slate-900 to-slate-800 p-5 text-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-slate-950">
+                  <Wand2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white">
+                    AI 아이디어 / 초고 자동 생성 (gemini-3.5-flash-lite)
+                  </h4>
+                  <p className="text-[11px] text-amber-200/90">
+                    주제와 기존 연구 자료를 고르면 아래 초고 입력칸을 자동으로 채워드립니다.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenApiKeyModal}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-400 hover:text-slate-950"
+              >
+                <KeyRound className="h-3 w-3" />
+                <span>{hasApiKey ? 'API 키 연결됨' : 'API 키 설정하기'}</span>
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-amber-200">
+                  1. 주제 / 키워드 입력
+                </label>
+                <input
+                  type="text"
+                  value={aiTopic}
+                  onChange={(e) => setAiTopic(e.target.value)}
+                  placeholder="예: AI 활용 영어 글쓰기 피드백 수업 사례"
+                  className="w-full rounded-xl border border-slate-600 bg-slate-950/60 px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-amber-200">
+                  2. 기존 연구 자료 참고 (선택)
+                </label>
+                <select
+                  value={selectedResearchId}
+                  onChange={(e) => setSelectedResearchId(e.target.value)}
+                  className="w-full rounded-xl border border-slate-600 bg-slate-950/60 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="">선택 안 함 (주제만 사용)</option>
+                  {(researchItems || []).map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-amber-200">
+                  3. 생성 유형 선택
+                </label>
+                <select
+                  value={generationType}
+                  onChange={(e) => setGenerationType(e.target.value)}
+                  className="w-full rounded-xl border border-slate-600 bg-slate-950/60 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+                >
+                  {GENERATION_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {aiError && (
+              <div className="flex items-start gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3.5 py-2.5 text-xs text-rose-200">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                <span>{aiError}</span>
+              </div>
+            )}
+
+            {aiSuccess && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-400/50 bg-emerald-950/70 px-3.5 py-2.5 text-xs text-emerald-200">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                <span>{aiSuccess}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleGenerateWithAI}
+                disabled={aiLoading}
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition hover:bg-amber-300 disabled:opacity-60"
+              >
+                {aiLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>AI가 초고를 작성 중입니다...</span>
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="h-4 w-4" />
+                    <span>AI로 생성하기</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* 초고 입력칸 */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
@@ -178,8 +384,8 @@ export default function ContentStudio({
                 required
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                placeholder="예: [에세이] 현대 독자에게 제인 오스틴이 건네는 질문"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                placeholder="예: [에세이] AI 활용 영어 수업에서의 과정 중심 글쓰기"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               />
             </div>
 
@@ -192,7 +398,7 @@ export default function ContentStudio({
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 placeholder="예: 신문 칼럼, 대중 강연, 학회 발표"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               />
             </div>
 
@@ -203,7 +409,7 @@ export default function ContentStudio({
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               >
                 <option value="아이디어">아이디어</option>
                 <option value="초고 작성 중">초고 작성 중</option>
@@ -220,7 +426,7 @@ export default function ContentStudio({
                 value={formData.summary}
                 onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
                 placeholder="이 글이나 강연에서 전달하고 싶은 핵심 메시지를 적어주세요."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               />
             </div>
 
@@ -229,11 +435,11 @@ export default function ContentStudio({
                 본문 메모 / 목차 초고
               </label>
               <textarea
-                rows={5}
+                rows={7}
                 value={formData.body}
                 onChange={(e) => setFormData({ ...formData, body: e.target.value })}
-                placeholder="구체적인 목차, 인용할 문학 작품 구절, 아이디어 메모를 자유롭게 적어주세요."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
+                placeholder="구체적인 목차, 인용구, 아이디어 메모를 자유롭게 적어주세요."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 focus:border-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-200"
               />
             </div>
           </div>
@@ -249,10 +455,10 @@ export default function ContentStudio({
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2 text-sm font-semibold text-amber-300 shadow-sm hover:bg-slate-800 disabled:opacity-60"
             >
               <Save className="h-4 w-4" />
-              <span>{submitting ? '저장 중...' : editingId ? '수정 저장' : 'Firebase 저장'}</span>
+              <span>{submitting ? '저장 중...' : editingId ? '수정 저장' : 'Firestore에 저장'}</span>
             </button>
           </div>
         </form>
@@ -275,7 +481,7 @@ export default function ContentStudio({
             <button
               type="button"
               onClick={onSeedSample}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-amber-300 shadow-sm transition hover:bg-slate-800"
             >
               <Sparkles className="h-4 w-4" />
               <span>기본 샘플 아이디어 3건 불러오기</span>
@@ -290,7 +496,7 @@ export default function ContentStudio({
             return (
               <article
                 key={idea.id}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-indigo-200"
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-amber-400"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1.5">
@@ -298,7 +504,7 @@ export default function ContentStudio({
                       <span className={`rounded-full border px-2.5 py-0.5 font-semibold ${statusClass}`}>
                         {idea.status}
                       </span>
-                      <span className="rounded-md bg-slate-100 px-2.5 py-0.5 font-medium text-slate-600">
+                      <span className="rounded-md bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700">
                         {idea.category}
                       </span>
                       <span className="inline-flex items-center gap-1 text-slate-400">
@@ -314,7 +520,7 @@ export default function ContentStudio({
                       <button
                         type="button"
                         onClick={() => openEditForm(idea)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-amber-400 hover:bg-amber-50 hover:text-slate-900"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>수정</span>

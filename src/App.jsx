@@ -13,8 +13,10 @@ import {
 import Header from './components/Header';
 import ResearchArchive from './components/ResearchArchive';
 import ContentStudio from './components/ContentStudio';
+import ApiKeyModal from './components/ApiKeyModal';
 import { auth, db, googleProvider, ADMIN_EMAIL } from './firebase';
 import { INITIAL_RESEARCH_ITEMS, INITIAL_CONTENT_IDEAS } from './data/sampleData';
+import { getStoredGeminiApiKey } from './services/geminiApi';
 
 const LEGACY_LIT_RESEARCH_TITLES = new Set([
   '빅토리아 시대 서간문 문화와 디지털 인문학의 접점',
@@ -42,6 +44,8 @@ export default function App() {
   const [ideasLoading, setIdeasLoading] = useState(true);
 
   const [errorMessage, setErrorMessage] = useState('');
+  const [geminiApiKey, setGeminiApiKey] = useState(() => getStoredGeminiApiKey());
+  const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
 
   const isAdmin = Boolean(
     user?.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()
@@ -250,6 +254,8 @@ export default function App() {
         authLoading={authLoading}
         onLogin={handleLogin}
         onLogout={handleLogout}
+        hasApiKey={Boolean(geminiApiKey)}
+        onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
@@ -274,6 +280,9 @@ export default function App() {
             ideas={ideas}
             loading={ideasLoading}
             isAdmin={isAdmin}
+            researchItems={researchItems}
+            hasApiKey={Boolean(geminiApiKey)}
+            onOpenApiKeyModal={() => setIsApiKeyModalOpen(true)}
             onAddIdea={handleAddIdea}
             onUpdateIdea={handleUpdateIdea}
             onDeleteIdea={handleDeleteIdea}
@@ -281,6 +290,12 @@ export default function App() {
           />
         )}
       </main>
+
+      <ApiKeyModal
+        isOpen={isApiKeyModalOpen}
+        onClose={() => setIsApiKeyModalOpen(false)}
+        onKeyChange={setGeminiApiKey}
+      />
 
       <footer className="border-t-4 border-amber-400 bg-slate-900 py-6 text-center text-xs text-slate-300">
         <p>
